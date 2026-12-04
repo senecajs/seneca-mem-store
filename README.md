@@ -170,12 +170,15 @@ npm run build
 npm test
 ```
 
-`npm test` runs `test/mem.test.js` with the Node.js test runner; the
-file uses `@hapi/lab` and the shared `@seneca/store-test` suite inside.
-The test file loads the entity plugin as `@seneca/entity`, so an older
-seneca-entity that another package installs is not used (see
-[Install](#install)). `npm run test-lab` runs the same tests with lab's
-coverage and lint report.
+`npm test` runs `test/mem.test.js` on the Node.js test runner
+(`node:test`) with `node:assert/strict`, and passes the `node:test`
+module as the script of the shared `@seneca/store-test` suite. It fails
+if line coverage of `src/` (through the source maps of `dist/`) drops
+below 90%. `.nvmrc` selects Node.js 24. The test file loads the entity
+plugin as `@seneca/entity`, so an older seneca-entity that another
+package installs is not used (see [Install](#install)).
+`npm run test-some --pattern='find_mement'` runs the tests whose names
+match.
 
 The example programs in [docs/examples](docs/examples/README.md) must
 run to completion after a change: `node docs/examples/getting-started.js`.

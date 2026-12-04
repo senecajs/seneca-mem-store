@@ -7,17 +7,13 @@
 
 const Util = require('util')
 
-const Assert = require('assert')
+const Assert = require('node:assert/strict')
+const NodeTest = require('node:test')
 const Seneca = require('seneca')
 const Shared = require('@seneca/store-test')
 const MakePluginValidator = require('seneca-plugin-validator')
 
-const Code = require('@hapi/code')
-const { expect } = Code
-const Lab = require('@hapi/lab')
-const lab = (exports.lab = Lab.script())
-const { describe, before, after } = lab
-const it = make_it(lab)
+const { describe, it, before } = NodeTest
 const test = it
 
 function makeSenecaForTest(opts = {}) {
@@ -67,61 +63,18 @@ const test_opts = {
   name: 'mem-store',
 }
 
-Shared.test.init(lab, test_opts)
-Shared.test.keyvalue(lab, test_opts)
-
-describe('mem-store', () => {
-  test('load-plugin', async (fin) => {
-    const s0 = await Seneca()
-      .test()
-      .use('@seneca/entity', { mem_store: false })
-      .use('..')
-      .ready()
-    // console.log(s0.list_plugins())
-    // console.log(s0.find_plugin('mem-store'))
-    expect(s0.find_plugin('mem-store')).exists()
-    await s0.close()
-    fin()
-  })
-
-  it('is a plugin', (fin) => {
-    const validatePlugin = MakePluginValidator(require('..'), module)
-
-    validatePlugin().then(fin).catch(fin)
-  })
-})
-
-// describe('mem-store tests', function () {
-Shared.basictest({
-  seneca: seneca,
-  senecaMerge: senecaMerge,
-  script: lab,
-})
-
-Shared.limitstest({
-  seneca: seneca,
-  script: lab,
-})
-
-// TODO: does not seem to include ents that are equvalent for sorting
-Shared.sorttest({
-  seneca: seneca,
-  script: lab,
-})
-
-Shared.upserttest({
-  seneca: makeSenecaForTest(),
-  script: lab,
-})
-
-it('export-native', function (fin) {
+// The tests at the top level run first, before the groups below, as
+// they did under lab, which runs the tests of a script before its
+// describe blocks. custom-test expects the store of the shared instance
+// to be empty.
+it('export-native', function (t, fin) {
   Assert.ok(
     seneca.export('mem-store$1/native') || seneca.export('mem-store/1/native'),
   )
   fin()
 })
 
-it('custom-test', function (fin) {
+it('custom-test', function (t, fin) {
   seneca.test(fin)
 
   var ent = seneca.make('foo', { id$: '0', q: 1 })
@@ -157,7 +110,7 @@ it('custom-test', function (fin) {
   })
 })
 
-it('import', function (fin) {
+it('import', function (t, fin) {
   seneca.test(fin)
 
   seneca.act(
@@ -209,7 +162,7 @@ it('import', function (fin) {
   )
 })
 
-it('generate_id', function (fin) {
+it('generate_id', function (t, fin) {
   seneca.make$('foo', { a: 1 }).save$(function (err, out) {
     if (err) return fin(err)
 
@@ -218,19 +171,19 @@ it('generate_id', function (fin) {
   })
 })
 
-it('fields', function (fin) {
+it('fields', function (t, fin) {
   seneca.test(fin)
 
   var ent = seneca.make('foo', { id$: 'f0', a: 1, b: 2, c: 3 })
 
   ent.save$(function (err, foo0) {
     foo0.list$({ id: 'f0', fields$: ['a', 'c'] }, function (err, list) {
-      expect(list[0].toString()).equal('$-/-/foo;id=f0;{a:1,c:3}')
+      Assert.equal(list[0].toString(), '$-/-/foo;id=f0;{a:1,c:3}')
 
       foo0.load$(
         { id: 'f0', fields$: ['a', 'not-a-fields'] },
         function (err, out) {
-          expect(out.toString()).equal('$-/-/foo;id=f0;{a:1}')
+          Assert.equal(out.toString(), '$-/-/foo;id=f0;{a:1}')
           fin()
         },
       )
@@ -238,7 +191,7 @@ it('fields', function (fin) {
   })
 })
 
-it('in-query', function (fin) {
+it('in-query', function (t, fin) {
   seneca.test(fin)
 
   seneca.make('zed', { p1: 'a', p2: 10 }).save$()
@@ -248,15 +201,15 @@ it('in-query', function (fin) {
   seneca.ready(function () {
     seneca.make('zed').list$({ p1: 'a' }, function (err, list) {
       //console.log(err,list)
-      expect(list.length).equal(2)
+      Assert.equal(list.length, 2)
 
       seneca.make('zed').list$({ p1: ['a'] }, function (err, list) {
         //console.log(err,list)
-        expect(list.length).equal(2)
+        Assert.equal(list.length, 2)
 
         seneca.make('zed').list$({ p1: ['a', 'b'] }, function (err, list) {
           //console.log(err,list)
-          expect(list.length).equal(3)
+          Assert.equal(list.length, 3)
           fin()
         })
       })
@@ -264,7 +217,7 @@ it('in-query', function (fin) {
   })
 })
 
-it('mongo-style-query', function (fin) {
+it('mongo-style-query', function (t, fin) {
   seneca.test(fin)
 
   seneca.make('mongo', { p1: 'a', p2: 10 }).save$()
@@ -277,38 +230,38 @@ it('mongo-style-query', function (fin) {
 
     m.list$({ p2: { $gte: 20 } }, function (err, list) {
       //console.log(err,list)
-      expect(list.length).equal(3)
+      Assert.equal(list.length, 3)
 
       m.list$({ p2: { $gt: 20 } }, function (err, list) {
         //console.log(err,list)
-        expect(list.length).equal(2)
+        Assert.equal(list.length, 2)
 
         m.list$({ p2: { $lt: 20 } }, function (err, list) {
           //console.log(err,list)
-          expect(list.length).equal(1)
+          Assert.equal(list.length, 1)
 
           m.list$({ p2: { $lte: 20 } }, function (err, list) {
             //console.log(err,list)
-            expect(list.length).equal(2)
+            Assert.equal(list.length, 2)
 
             m.list$({ p2: { $ne: 20 } }, function (err, list) {
               //console.log(err,list)
-              expect(list.length).equal(3)
+              Assert.equal(list.length, 3)
 
               m.list$({ p1: { $in: ['a', 'b'] } }, function (err, list) {
                 // console.log(err,list)
-                expect(list.length).equal(3)
+                Assert.equal(list.length, 3)
 
                 m.list$({ p1: { $nin: ['a', 'b'] } }, function (err, list) {
                   // console.log(err,list)
-                  expect(list.length).equal(1)
+                  Assert.equal(list.length, 1)
 
                   // ignore unknown constraints
                   m.list$(
                     { p1: { $notaconstraint: 'whatever' } },
                     function (err, list) {
                       // console.log(err,list)
-                      expect(list.length).equal(4)
+                      Assert.equal(list.length, 4)
 
                       fin()
                     },
@@ -321,6 +274,52 @@ it('mongo-style-query', function (fin) {
       })
     })
   })
+})
+
+Shared.test.init(NodeTest, test_opts)
+Shared.test.keyvalue(NodeTest, test_opts)
+
+describe('mem-store', () => {
+  test('load-plugin', async () => {
+    const s0 = await Seneca()
+      .test()
+      .use('@seneca/entity', { mem_store: false })
+      .use('..')
+      .ready()
+    // console.log(s0.list_plugins())
+    // console.log(s0.find_plugin('mem-store'))
+    Assert.ok(null != s0.find_plugin('mem-store'))
+    await s0.close()
+  })
+
+  it('is a plugin', (t, fin) => {
+    const validatePlugin = MakePluginValidator(require('..'), module)
+
+    validatePlugin().then(fin).catch(fin)
+  })
+})
+
+// describe('mem-store tests', function () {
+Shared.basictest({
+  seneca: seneca,
+  senecaMerge: senecaMerge,
+  script: NodeTest,
+})
+
+Shared.limitstest({
+  seneca: seneca,
+  script: NodeTest,
+})
+
+// TODO: does not seem to include ents that are equvalent for sorting
+Shared.sorttest({
+  seneca: seneca,
+  script: NodeTest,
+})
+
+Shared.upserttest({
+  seneca: makeSenecaForTest(),
+  script: NodeTest,
 })
 
 describe('internal utilities', () => {
@@ -338,12 +337,12 @@ describe('internal utilities', () => {
         entmap = {}
       })
 
-      it('cannot match', (fin) => {
+      it('cannot match', (t, fin) => {
         const ent = seneca.make('sys', 'product')
         const filter = { label: 'lorem ipsum' }
         const result = intern.find_mement(entmap, ent, filter)
 
-        expect(result).to.equal(null)
+        Assert.equal(result, null)
 
         return fin()
       })
@@ -365,12 +364,12 @@ describe('internal utilities', () => {
         }
       })
 
-      it('cannot match', (fin) => {
+      it('cannot match', (t, fin) => {
         const ent = seneca.make(ent_base, 'product')
         const filter = { label: 'lorem ipsum' }
         const result = intern.find_mement(entmap, ent, filter)
 
-        expect(result).to.equal(null)
+        Assert.equal(result, null)
 
         return fin()
       })
@@ -392,12 +391,12 @@ describe('internal utilities', () => {
         }
       })
 
-      it('cannot match', (fin) => {
+      it('cannot match', (t, fin) => {
         const ent = seneca.make(ent_base, ent_name)
         const filter = { label: 'lorem ipsum', bar: 'baz' }
         const result = intern.find_mement(entmap, ent, filter)
 
-        expect(result).to.equal(null)
+        Assert.equal(result, null)
 
         return fin()
       })
@@ -420,12 +419,12 @@ describe('internal utilities', () => {
         }
       })
 
-      it('cannot match', (fin) => {
+      it('cannot match', (t, fin) => {
         const ent = seneca.make(ent_base, ent_name)
         const filter = { label: 'lorem ipsum', price: '0.95' }
         const result = intern.find_mement(entmap, ent, filter)
 
-        expect(result).to.equal(null)
+        Assert.equal(result, null)
 
         return fin()
       })
@@ -450,12 +449,12 @@ describe('internal utilities', () => {
         }
       })
 
-      it('returns the match', (fin) => {
+      it('returns the match', (t, fin) => {
         const ent = seneca.make(ent_base, ent_name)
         const filter = { label: 'lorem ipsum', price: '2.34' }
         const result = intern.find_mement(entmap, ent, filter)
 
-        expect(result).to.equal(some_product)
+        Assert.deepEqual(result, some_product)
 
         return fin()
       })
@@ -480,11 +479,11 @@ describe('internal utilities', () => {
         }
       })
 
-      it('returns the first document it comes across', (fin) => {
+      it('returns the first document it comes across', (t, fin) => {
         const ent = seneca.make(ent_base, ent_name)
         const result = intern.find_mement(entmap, ent, {})
 
-        expect(result).to.equal(some_product)
+        Assert.deepEqual(result, some_product)
 
         return fin()
       })
@@ -493,9 +492,9 @@ describe('internal utilities', () => {
 
   describe('is_new', () => {
     describe('passed a null', () => {
-      it('returns a correct value', (fin) => {
+      it('returns a correct value', (t, fin) => {
         const result = intern.is_new(null)
-        expect(result).to.equal(false)
+        Assert.equal(result, false)
 
         fin()
       })
@@ -508,9 +507,9 @@ describe('internal utilities', () => {
         product = seneca.make('product').data$({ label: 'Legions of Rome' })
       })
 
-      it('returns a correct value', (fin) => {
+      it('returns a correct value', (t, fin) => {
         const result = intern.is_new(product)
-        expect(result).to.equal(true)
+        Assert.equal(result, true)
 
         fin()
       })
@@ -536,9 +535,9 @@ describe('internal utilities', () => {
         })
       })
 
-      it('returns a correct value', (fin) => {
+      it('returns a correct value', (t, fin) => {
         const result = intern.is_new(product)
-        expect(result).to.equal(false)
+        Assert.equal(result, false)
 
         fin()
       })
@@ -553,9 +552,9 @@ describe('internal utilities', () => {
           .data$({ id: 'my_precious', label: 'Legions of Rome' })
       })
 
-      it('returns a correct value', (fin) => {
+      it('returns a correct value', (t, fin) => {
         const result = intern.is_new(product)
-        expect(result).to.equal(false)
+        Assert.equal(result, false)
 
         fin()
       })
@@ -590,7 +589,7 @@ describe('internal utilities', () => {
 
         const product_ent = seneca.make(ent_base, ent_name)
 
-        it('fetches the entity with the matching id', (fin) => {
+        it('fetches the entity with the matching id', (t, fin) => {
           intern.listents(
             seneca,
             entmap,
@@ -601,7 +600,7 @@ describe('internal utilities', () => {
                 return fin(err)
               }
 
-              expect(out).to.equal([product])
+              Assert.deepEqual(out, [product])
 
               return fin()
             },
@@ -632,13 +631,13 @@ describe('internal utilities', () => {
 
         const product_ent = seneca.make(ent_base, ent_name)
 
-        it('cannot match the entity', (fin) => {
+        it('cannot match the entity', (t, fin) => {
           intern.listents(seneca, entmap, product_ent, 'quix', (err, out) => {
             if (err) {
               return fin(err)
             }
 
-            expect(out).to.equal([])
+            Assert.deepEqual(out, [])
 
             return fin()
           })
@@ -673,13 +672,13 @@ describe('internal utilities', () => {
 
         const product_ent = seneca.make(ent_base, ent_name)
 
-        it('ignores the null', (fin) => {
+        it('ignores the null', (t, fin) => {
           intern.listents(seneca, entmap, product_ent, [null], (err, out) => {
             if (err) {
               return fin(err)
             }
 
-            expect(out).to.equal([])
+            Assert.deepEqual(out, [])
 
             return fin()
           })
@@ -713,13 +712,13 @@ describe('internal utilities', () => {
 
       const product_ent = seneca.make(ent_base, ent_name)
 
-      it('returns an empty list', (fin) => {
+      it('returns an empty list', (t, fin) => {
         intern.listents(seneca, entmap, product_ent, null, (err, out) => {
           if (err) {
             return fin(err)
           }
 
-          expect(out).to.equal([])
+          Assert.deepEqual(out, [])
 
           return fin()
         })
@@ -733,12 +732,12 @@ describe('additional mem-store tests', () => {
     describe('when trying to create the entity with the same id', () => {
       const seneca = makeSenecaForTest()
 
-      it('crashes', (fin) => {
+      it('crashes', (t, fin) => {
         seneca.test(fin)
 
         seneca.fail = function (...args) {
-          expect(0 < args.length).to.equal(true)
-          expect(args[0]).to.equal('entity-id-exists')
+          Assert.equal(0 < args.length, true)
+          Assert.equal(args[0], 'entity-id-exists')
 
           return fin()
         }
@@ -767,7 +766,7 @@ describe('additional mem-store tests', () => {
       })
     })
 
-    it('when data.id$ is null generates an id and creates a new entity', (fin) => {
+    it('when data.id$ is null generates an id and creates a new entity', (t, fin) => {
       const seneca = makeSenecaForTest()
       seneca.test(fin)
 
@@ -781,24 +780,24 @@ describe('additional mem-store tests', () => {
           return fin(err)
         }
 
-        expect(out).to.be.null()
+        Assert.equal(out, null)
 
         return seneca.make('sys', 'product').list$((err, products) => {
           if (err) {
             return fin(err)
           }
 
-          expect(products.length).to.equal(1)
+          Assert.equal(products.length, 1)
 
-          expect(typeof products[0].id).to.equal('string')
-          expect(products[0].label).to.equal('lorem ipsum')
+          Assert.equal(typeof products[0].id, 'string')
+          Assert.equal(products[0].label, 'lorem ipsum')
 
           return fin()
         })
       })
     })
 
-    it('when data.id$ is null generate_id-null', (fin) => {
+    it('when data.id$ is null generate_id-null', (t, fin) => {
       const seneca = makeSenecaForTest({
         mem_store_opts: {
           generate_id(_ent) {
@@ -814,7 +813,7 @@ describe('additional mem-store tests', () => {
           .make('sys', 'product')
           .data$({ label: 'lorem ipsum' })
           .save$(function (err, out) {
-            expect(err.code).equal('generate-invalid-entity-id')
+            Assert.equal(err.code, 'generate-invalid-entity-id')
             fin()
           })
       })
@@ -823,7 +822,7 @@ describe('additional mem-store tests', () => {
     describe('the "entity$" field when saving an entity', () => {
       const seneca = makeSenecaForTest()
 
-      it('stores the "entity$" field with each entity', (fin) => {
+      it('stores the "entity$" field with each entity', (t, fin) => {
         const product_ent = seneca.entity('default_zone', 'sys', 'product')
 
         product_ent.data$({}).save$((err, saved_product) => {
@@ -840,7 +839,7 @@ describe('additional mem-store tests', () => {
           }
 
           try {
-            expect(saved_product.entity$).to.equal('default_zone/sys/product')
+            Assert.equal(saved_product.entity$, 'default_zone/sys/product')
           } catch (err) {
             return fin(err)
           }
@@ -853,7 +852,7 @@ describe('additional mem-store tests', () => {
             }
 
             try {
-              expect(product.entity$).to.equal('default_zone/sys/product')
+              Assert.equal(product.entity$, 'default_zone/sys/product')
             } catch (err) {
               return fin(err)
             }
@@ -878,49 +877,37 @@ describe('additional mem-store tests', () => {
       await saveEnt(seneca.make('products').data$({ created_at: millenium }))
     }
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .load$({ created_at: makeDateSimilarTo(millenium) }, (err, out) => {
-          if (err) {
-            return fin(err)
-          }
+      const out = await callEnt(seneca.make('products'), 'load$', {
+        created_at: makeDateSimilarTo(millenium),
+      })
 
-          expect(out).to.contain({
-            created_at: millenium,
-          })
-
-          return fin()
-        })
+      Assert.partialDeepStrictEqual(out, {
+        created_at: millenium,
+      })
     })
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .load$({ created_at: makeDateSimilarTo(elvis_bday) }, (err, out) => {
-          if (err) {
-            return fin(err)
-          }
+      const out = await callEnt(seneca.make('products'), 'load$', {
+        created_at: makeDateSimilarTo(elvis_bday),
+      })
 
-          expect(out).to.contain({
-            created_at: elvis_bday,
-          })
-
-          return fin()
-        })
+      Assert.partialDeepStrictEqual(out, {
+        created_at: elvis_bday,
+      })
     })
 
-    it('fails when trying to compare a date field to anything else', (fin) => {
+    it('fails when trying to compare a date field to anything else', (t, fin) => {
       return seneca.make('products').load$({ created_at: 123 }, (err, out) => {
         if (err) {
           return fin(err)
         }
 
-        expect(out).to.equal(null)
+        Assert.equal(out, null)
 
         return fin()
       })
@@ -940,44 +927,32 @@ describe('additional mem-store tests', () => {
       await saveEnt(seneca.make('products').data$({ created_at: millenium }))
     }
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .list$({ created_at: makeDateSimilarTo(millenium) }, (err, out) => {
-          if (err) {
-            return fin(err)
-          }
+      const out = await callEnt(seneca.make('products'), 'list$', {
+        created_at: makeDateSimilarTo(millenium),
+      })
 
-          expect(out.length).to.equal(1)
+      Assert.equal(out.length, 1)
 
-          expect(out[0]).to.contain({
-            created_at: millenium,
-          })
-
-          return fin()
-        })
+      Assert.partialDeepStrictEqual(out[0], {
+        created_at: millenium,
+      })
     })
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .list$({ created_at: makeDateSimilarTo(elvis_bday) }, (err, out) => {
-          if (err) {
-            return fin(err)
-          }
+      const out = await callEnt(seneca.make('products'), 'list$', {
+        created_at: makeDateSimilarTo(elvis_bday),
+      })
 
-          expect(out.length).to.equal(1)
+      Assert.equal(out.length, 1)
 
-          expect(out[0]).to.contain({
-            created_at: elvis_bday,
-          })
-
-          return fin()
-        })
+      Assert.partialDeepStrictEqual(out[0], {
+        created_at: elvis_bday,
+      })
     })
   })
 
@@ -994,71 +969,47 @@ describe('additional mem-store tests', () => {
       await saveEnt(seneca.make('products').data$({ created_at: millenium }))
     }
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .remove$({ created_at: makeDateSimilarTo(millenium) }, (err) => {
-          if (err) {
-            return fin(err)
-          }
+      await callEnt(seneca.make('products'), 'remove$', {
+        created_at: makeDateSimilarTo(millenium),
+      })
 
-          return seneca.make('products').list$({}, (err, out) => {
-            expect(out.length).to.equal(1)
+      const out = await callEnt(seneca.make('products'), 'list$', {})
 
-            expect(out[0]).to.contain({
-              created_at: elvis_bday,
-            })
+      Assert.equal(out.length, 1)
 
-            return fin()
-          })
-        })
+      Assert.partialDeepStrictEqual(out[0], {
+        created_at: elvis_bday,
+      })
     })
 
-    it('can query by date', async (fin) => {
+    it('can query by date', async () => {
       await setupTest()
 
-      return seneca
-        .make('products')
-        .remove$({ created_at: makeDateSimilarTo(elvis_bday) }, (err, out) => {
-          if (err) {
-            return fin(err)
-          }
+      await callEnt(seneca.make('products'), 'remove$', {
+        created_at: makeDateSimilarTo(elvis_bday),
+      })
 
-          return seneca.make('products').list$({}, (err, out) => {
-            expect(out.length).to.equal(1)
+      const out = await callEnt(seneca.make('products'), 'list$', {})
 
-            expect(out[0]).to.contain({
-              created_at: millenium,
-            })
+      Assert.equal(out.length, 1)
 
-            return fin()
-          })
-        })
+      Assert.partialDeepStrictEqual(out[0], {
+        created_at: millenium,
+      })
     })
   })
 })
 
-function make_it(lab) {
-  return function it(name, opts, func) {
-    if ('function' === typeof opts) {
-      func = opts
-      opts = {}
-    }
-
-    lab.it(
-      name,
-      opts,
-      Util.promisify(function (x, fin) {
-        func(fin)
-      }),
-    )
-  }
-}
-
 function saveEnt(ent, save_opts = {}) {
   return Util.promisify(ent.save$).call(ent, save_opts)
+}
+
+// Calls an entity method with a callback and resolves with its result.
+function callEnt(ent, method, ...args) {
+  return Util.promisify(ent[method]).call(ent, ...args)
 }
 
 function makeDateSimilarTo(date) {

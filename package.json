@@ -22,10 +22,8 @@
   "scripts": {
     "build": "tsc -d",
     "watch": "tsc -w -d",
-    "test": "node --enable-source-maps --test",
-    "test-some": "node --enable-source-maps --test-name-pattern=\"$npm_config_pattern\" --test test",
-    "test-lab": "lab -v -P test -L -t 90 -r console -o stdout -r html -o test/coverage.html -r lcov -o test/lcov.info --sourcemaps",
-    "test-lab-some": "lab -v -P test --sourcemaps -g",
+    "test": "node --enable-source-maps --test --test-timeout=11111 --experimental-test-coverage --test-coverage-include=\"dist/**\" --test-coverage-include=\"src/**\" --test-coverage-lines=90 \"test/*.test.js\"",
+    "test-some": "node --enable-source-maps --test --test-timeout=11111 --test-name-pattern=\"$npm_config_pattern\" \"test/*.test.js\"",
     "prettier": "prettier --write --no-semi --single-quote src/**/*.ts test/*.js",
     "reset": "npm run clean && npm i && npm run build && npm test",
     "clean": "rm -rf node_modules dist package-lock.json yarn.lock",
@@ -55,8 +53,6 @@
     "@seneca/entity": "^29.0.0"
   },
   "devDependencies": {
-    "@hapi/code": "9.0.3",
-    "@hapi/lab": "25.2.0",
     "@seneca/entity": "^29.0.0",
     "@seneca/store-test": "^7.0.0",
     "@types/node": "^24.0.0",
