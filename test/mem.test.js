@@ -735,11 +735,11 @@ describe('additional mem-store tests', () => {
       it('crashes', (t, fin) => {
         seneca.test(fin)
 
+        let failed = false
         seneca.fail = function (...args) {
           Assert.equal(0 < args.length, true)
           Assert.equal(args[0], 'entity-id-exists')
-
-          return fin()
+          failed = true
         }
 
         const my_product_id = 'MyPreciousId'
@@ -760,7 +760,24 @@ describe('additional mem-store tests', () => {
                   return fin(err)
                 }
 
-                return fin(new Error('Expected an error to be thrown'))
+                // The stand-in fail does not throw, so the store replies
+                // without an error. What counts is that it called fail
+                // and kept the first entity.
+                if (!failed) {
+                  return fin(new Error('Expected the store to call fail'))
+                }
+
+                seneca
+                  .make('sys', 'product')
+                  .load$(my_product_id, (err, out) => {
+                    if (err) {
+                      return fin(err)
+                    }
+
+                    Assert.equal(out.label, 'lorem ipsum')
+
+                    return fin()
+                  })
               })
           })
       })
