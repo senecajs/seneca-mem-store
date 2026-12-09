@@ -1,6 +1,6 @@
 # Changes
 
-## 10.0.0 2026-11-20
+## 10.0.0 2026-12-09
 
 The first version published as `@seneca/mem-store`; versions up to
 9.4.0 were published as `seneca-mem-store`. 9.4.1 was prepared but not
