@@ -117,7 +117,7 @@ explained in [How mem-store works](docs/explanation/how-mem-store-works.md).
 ## Support
 
 * Open a [GitHub issue][github issue].
-* Read the [Seneca documentation](https://github.com/senecajs/seneca/blob/master/docs/README.md)
+* Read the [Seneca documentation](https://github.com/senecajs/seneca/blob/main/docs/README.md)
   and the [@seneca/entity][seneca-entity-url] documentation.
 * Commercial support is available from [Voxgig](https://www.voxgig.com).
 
