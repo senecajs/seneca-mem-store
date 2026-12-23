@@ -42,7 +42,7 @@ older `seneca-entity`, which some plugins still install (see
 either way, so the option keys do not change.
 
 For a tagged instance the key is `'mem-store$<tag>'`; see
-[Plugins](https://github.com/senecajs/seneca/blob/master/docs/reference/plugins.md)
+[Plugins](https://github.com/senecajs/seneca/blob/main/docs/reference/plugins.md)
 in the Seneca documentation for the full resolution order. Seneca 4
 does not read a top level `options['mem-store']` object.
 
